@@ -589,7 +589,7 @@ function JobEstimatePage() {
                               ALLEN CAR
                             </h1>
                             <p className="text-sm font-semibold tracking-widest text-slate-600">
-                              AIR CONDITIONING
+                              AIRCONDITIONING
                             </p>
                           </div>
                         </div>
@@ -756,7 +756,7 @@ function JobEstimatePage() {
                   {/* Footer */}
                   <div className="mt-3 border-t border-slate-200 pt-2 text-center print-compact print-no-break">
                     <p className="text-xs font-semibold text-[#002766]">
-                      ALLEN CAR AIR CONDITIONING
+                      ALLEN CAR AIRCONDITIONING
                     </p>
                     <p className="mt-0.5 text-[9pt] text-slate-500">
                       Thank you for choosing our services.
