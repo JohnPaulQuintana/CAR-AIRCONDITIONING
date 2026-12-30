@@ -1,5 +1,6 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
+  Calculator,
   ClipboardList,
   LayoutDashboard,
   LogOut,
@@ -57,12 +58,19 @@ export function Sidebar({ open, onClose }: SidebarProps) {
       >
         {/* Brand */}
         <div className="flex h-20 shrink-0 items-center justify-between border-b border-slate-100 px-6">
-          <div>
-            <p className="text-xl font-bold text-[#002766]">Allen Car</p>
+          <div className="flex items-center gap-3">
+            <img
+              src="/logo-white.png"
+              alt="Allen Car Air Conditioning Logo"
+              className="h-12 w-12 object-contain"
+            />
 
-            <p className="text-xs font-medium text-slate-500">
-              Air Conditioning
-            </p>
+            <div>
+              <p className="text-xl font-bold text-[#002766]">Allen Car</p>
+              <p className="text-xs font-medium text-slate-500">
+                Air Conditioning
+              </p>
+            </div>
           </div>
 
           {/* Close button - mobile/tablet */}
@@ -110,6 +118,20 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             >
               <Search className="h-5 w-5" />
               Search Vehicles
+            </Link>
+
+            {/* Estimate */}
+            <Link
+              to="/vehicles/estimate"
+              onClick={onClose}
+              className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+                isVehicles && pathname === "/vehicles/estimate"
+                  ? "bg-slate-100 text-[#002766]"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-[#002766]"
+              }`}
+            >
+              <Calculator className="h-5 w-5" />
+              Job Estimate
             </Link>
 
             {/* Records */}

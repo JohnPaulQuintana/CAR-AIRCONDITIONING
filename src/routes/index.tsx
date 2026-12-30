@@ -6,6 +6,7 @@ import mascot from "../assets/images/mascot-trans.png";
 import { LoginDrawer } from "../components/LoginDrawer";
 import { RegisterDrawer } from "../components/RegisterDrawer";
 import { getAuthSession } from "../features/auth/auth.storage";
+import { Code2 } from "lucide-react";
 
 export const Route = createFileRoute("/")({
   beforeLoad: () => {
@@ -361,6 +362,10 @@ function HomePage() {
             {/* Copyright */}
             <p className="text-sm text-slate-500">
               © {new Date().getFullYear()} Allen Car Air Conditioning
+            </p>
+            <p className="flex items-center gap-2 text-sm text-slate-500">
+              <Code2 size={16} />
+              JP QUINTANA
             </p>
             {/* Contact Information */}
             <div className="flex flex-wrap items-center gap-5">

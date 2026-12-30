@@ -16,6 +16,7 @@ import { Route as RegisterRouteImport } from './routes/register'
 import { Route as AuthenticatedDashboardRouteImport } from './routes/_authenticated/dashboard'
 import { Route as AuthenticatedVehiclesIndexRouteImport } from './routes/_authenticated/vehicles/index'
 import { Route as AuthenticatedVehiclesAddRouteImport } from './routes/_authenticated/vehicles/add'
+import { Route as AuthenticatedVehiclesEstimateRouteImport } from './routes/_authenticated/vehicles/estimate'
 import { Route as AuthenticatedVehiclesRecordsRouteImport } from './routes/_authenticated/vehicles/records'
 
 const IndexRoute = IndexRouteImport.update({
@@ -54,6 +55,12 @@ const AuthenticatedVehiclesAddRoute =
     path: '/vehicles/add',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedVehiclesEstimateRoute =
+  AuthenticatedVehiclesEstimateRouteImport.update({
+    id: '/vehicles/estimate',
+    path: '/vehicles/estimate',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedVehiclesRecordsRoute =
   AuthenticatedVehiclesRecordsRouteImport.update({
     id: '/vehicles/records',
@@ -67,6 +74,7 @@ export interface FileRoutesByFullPath {
   '/register': typeof RegisterRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/vehicles/add': typeof AuthenticatedVehiclesAddRoute
+  '/vehicles/estimate': typeof AuthenticatedVehiclesEstimateRoute
   '/vehicles/records': typeof AuthenticatedVehiclesRecordsRoute
   '/vehicles/': typeof AuthenticatedVehiclesIndexRoute
 }
@@ -76,6 +84,7 @@ export interface FileRoutesByTo {
   '/register': typeof RegisterRoute
   '/dashboard': typeof AuthenticatedDashboardRoute
   '/vehicles/add': typeof AuthenticatedVehiclesAddRoute
+  '/vehicles/estimate': typeof AuthenticatedVehiclesEstimateRoute
   '/vehicles/records': typeof AuthenticatedVehiclesRecordsRoute
   '/vehicles': typeof AuthenticatedVehiclesIndexRoute
 }
@@ -87,6 +96,7 @@ export interface FileRoutesById {
   '/register': typeof RegisterRoute
   '/_authenticated/dashboard': typeof AuthenticatedDashboardRoute
   '/_authenticated/vehicles/add': typeof AuthenticatedVehiclesAddRoute
+  '/_authenticated/vehicles/estimate': typeof AuthenticatedVehiclesEstimateRoute
   '/_authenticated/vehicles/records': typeof AuthenticatedVehiclesRecordsRoute
   '/_authenticated/vehicles/': typeof AuthenticatedVehiclesIndexRoute
 }
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/dashboard'
     | '/vehicles/add'
+    | '/vehicles/estimate'
     | '/vehicles/records'
     | '/vehicles/'
   fileRoutesByTo: FileRoutesByTo
@@ -107,6 +118,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/dashboard'
     | '/vehicles/add'
+    | '/vehicles/estimate'
     | '/vehicles/records'
     | '/vehicles'
   id:
@@ -117,6 +129,7 @@ export interface FileRouteTypes {
     | '/register'
     | '/_authenticated/dashboard'
     | '/_authenticated/vehicles/add'
+    | '/_authenticated/vehicles/estimate'
     | '/_authenticated/vehicles/records'
     | '/_authenticated/vehicles/'
   fileRoutesById: FileRoutesById
@@ -179,6 +192,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedVehiclesAddRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/vehicles/estimate': {
+      id: '/_authenticated/vehicles/estimate'
+      path: '/vehicles/estimate'
+      fullPath: '/vehicles/estimate'
+      preLoaderRoute: typeof AuthenticatedVehiclesEstimateRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/vehicles/records': {
       id: '/_authenticated/vehicles/records'
       path: '/vehicles/records'
@@ -192,6 +212,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedDashboardRoute: typeof AuthenticatedDashboardRoute
   AuthenticatedVehiclesAddRoute: typeof AuthenticatedVehiclesAddRoute
+  AuthenticatedVehiclesEstimateRoute: typeof AuthenticatedVehiclesEstimateRoute
   AuthenticatedVehiclesRecordsRoute: typeof AuthenticatedVehiclesRecordsRoute
   AuthenticatedVehiclesIndexRoute: typeof AuthenticatedVehiclesIndexRoute
 }
@@ -199,6 +220,7 @@ interface AuthenticatedRouteRouteChildren {
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedDashboardRoute: AuthenticatedDashboardRoute,
   AuthenticatedVehiclesAddRoute: AuthenticatedVehiclesAddRoute,
+  AuthenticatedVehiclesEstimateRoute: AuthenticatedVehiclesEstimateRoute,
   AuthenticatedVehiclesRecordsRoute: AuthenticatedVehiclesRecordsRoute,
   AuthenticatedVehiclesIndexRoute: AuthenticatedVehiclesIndexRoute,
 }
