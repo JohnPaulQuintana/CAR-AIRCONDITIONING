@@ -67,14 +67,14 @@ export function Sidebar({ open, onClose }: SidebarProps) {
           <div className="flex items-center gap-3">
             <img
               src="/logo-white.png"
-              alt="Allen Car Air Conditioning Logo"
+              alt="Allen Car AirConditioning Logo"
               className="h-12 w-12 object-contain"
             />
 
             <div>
               <p className="text-xl font-bold text-[#002766]">Allen Car</p>
               <p className="text-xs font-medium text-slate-500">
-                Air Conditioning
+                AirConditioning
               </p>
             </div>
           </div>
