@@ -416,25 +416,7 @@ export function AddVehicleDrawer({ open, onClose }: AddVehicleDrawerProps) {
         </div>
         {/* Spaces */}
         <div className="shrink-0 border-t h-20 border-slate-200 bg-white px-6 py-4">
-          {/* <div className="flex gap-3">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={saveStatus === "loading"}
-              className="flex-1 rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              Cancel
-            </button>
-
-            <button
-              type="submit"
-              form="vehicle-form"
-              disabled={saveStatus === "loading"}
-              className="flex-1 rounded-xl bg-[#002766] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#001d4d] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {saveStatus === "loading" ? "Saving..." : "Save Vehicle"}
-            </button>
-          </div> */}
+          
         </div>
       </div>
 

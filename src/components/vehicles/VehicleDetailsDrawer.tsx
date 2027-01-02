@@ -449,6 +449,11 @@ export function VehicleDetailsDrawer({
           </div>
         </div>
 
+        {/* Spaces */}
+        <div className="shrink-0 border-t h-20 border-slate-200 bg-white px-6 py-4">
+          
+        </div>
+
         <DeleteConfirmation
           open={deleteServiceIndex !== null}
           title="Remove Service Record?"
