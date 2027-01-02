@@ -1,6 +1,18 @@
 import React, { useMemo, useState } from "react";
-import { createFileRoute } from "@tanstack/react-router";
-import { ClipboardList, Trash2, Printer, UserRound, Plus } from "lucide-react";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { ClipboardList, Trash2, UserRound, Plus } from "lucide-react";
+import EstimatePreview from "../../../components/vehicles/EstimatePreview";
+import { createEstimate } from "../../../api/endpoints/estimates.api";
+import type { EstimatePreviewData } from "../../../features/estimates/estimate.types";
+import {
+  getSavedEstimates,
+  saveEstimateLocally,
+} from "../../../features/estimates/estimates.storage";
+import {
+  getBackendErrorMessage,
+  isBackendValidationError,
+  syncPendingEstimates,
+} from "../../../features/estimates/estimates.sync";
 
 export const Route = createFileRoute("/_authenticated/vehicles/estimate")({
   component: JobEstimatePage,
@@ -14,11 +26,7 @@ type ServiceItem = {
 };
 
 function JobEstimatePage() {
-  const BUSINESS_ADDRESS =
-    "#354 Quezon St. San Jose, Balanga City, Bataan 2100";
-  const BUSINESS_CONTACT = "0929-470-0685 / 0977-754-9158";
-  const BUSINESS_TIN = "944-407-169-000";
-
+  const navigate = useNavigate();
   const [clientName, setClientName] = useState("");
   const [address, setAddress] = useState("");
   const [contactNo, setContactNo] = useState("");
@@ -32,6 +40,10 @@ function JobEstimatePage() {
   const [discount, setDiscount] = useState(0);
   const [notes, setNotes] = useState("");
   const [preparedBy, setPreparedBy] = useState("");
+  const [saveError, setSaveError] = useState("");
+  const [pendingBackupId, setPendingBackupId] = useState<string | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [backendSaved, setBackendSaved] = useState(false);
 
   const MAX_SERVICES = 10;
 
@@ -51,6 +63,111 @@ function JobEstimatePage() {
   );
 
   const total = Math.max(0, subtotal - discount);
+
+  const estimateData: EstimatePreviewData = {
+    clientName,
+    address,
+    contactNo,
+    carModel,
+    plateNo,
+    services,
+    subtotal,
+    discount,
+    total,
+    notes,
+    preparedBy,
+    estimateDate,
+  };
+
+  const saveEstimate = async () => {
+    if (isSaving || backendSaved) {
+      return;
+    }
+
+    setSaveError("");
+
+    const missingFields = [
+      [clientName, "Client Name"],
+      [address, "Address"],
+      [carModel, "Car Model"],
+      [plateNo, "Plate Number"],
+      [preparedBy, "Prepared By"],
+    ]
+      .filter(([value]) => !value.trim())
+      .map(([, label]) => label);
+
+    if (!services.some((service) => service.description.trim())) {
+      missingFields.push("Description");
+    }
+
+    if (missingFields.length > 0) {
+      setSaveError(
+        `Please complete the required fields: ${missingFields.join(", ")}.`,
+      );
+      return;
+    }
+
+    setIsSaving(true);
+
+    try {
+      if (pendingBackupId) {
+        saveEstimateLocally(estimateData, pendingBackupId);
+      }
+
+      await syncPendingEstimates();
+
+      if (!pendingBackupId) {
+        await createEstimate(estimateData);
+      }
+
+      setBackendSaved(true);
+      setPendingBackupId(null);
+      void navigate({ to: "/vehicles/estimates" });
+    } catch (error) {
+      if (isBackendValidationError(error)) {
+        let backupStillExists = false;
+        let backupStatusError = "";
+
+        if (pendingBackupId) {
+          try {
+            backupStillExists = getSavedEstimates().some(
+              (estimate) => estimate.id === pendingBackupId,
+            );
+          } catch (storageError) {
+            backupStillExists = true;
+            backupStatusError =
+              storageError instanceof Error
+                ? ` Local backup status could not be checked: ${storageError.message}`
+                : " Local backup status could not be checked.";
+          }
+        }
+
+        setPendingBackupId(backupStillExists ? pendingBackupId : null);
+        setSaveError(
+          `The backend rejected the estimate: ${getBackendErrorMessage(error)}${backupStatusError}`,
+        );
+      } else {
+        try {
+          const backup = saveEstimateLocally(
+            estimateData,
+            pendingBackupId ?? undefined,
+          );
+          setPendingBackupId(backup.id);
+          setSaveError(
+            `The estimate is saved locally and will sync when the backend is available: ${getBackendErrorMessage(error)}`,
+          );
+        } catch (storageError) {
+          setSaveError(
+            storageError instanceof Error
+              ? `The backend save failed and a local backup could not be created: ${storageError.message}`
+              : "The backend save failed and a local backup could not be created.",
+          );
+        }
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   const formatCurrency = (amount: number) =>
     new Intl.NumberFormat("en-PH", {
@@ -88,8 +205,6 @@ function JobEstimatePage() {
   const removeService = (id: number) => {
     setServices((current) => current.filter((item) => item.id !== id));
   };
-
-  const handlePrint = () => window.print();
 
   return (
     <>
@@ -544,228 +659,34 @@ function JobEstimatePage() {
                     className="form-input"
                   />
                 </FormField>
+
+                {saveError && (
+                  <p role="alert" className="text-sm text-red-600">
+                    {saveError}
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={saveEstimate}
+                  disabled={isSaving || backendSaved}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#002766] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#001d4d] disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  <ClipboardList className="h-4 w-4" />
+                  {isSaving
+                    ? "Saving..."
+                    : backendSaved
+                      ? "Saved to Backend"
+                      : pendingBackupId
+                        ? "Retry Backend Save"
+                        : "Save Estimate"}
+                </button>
               </div>
             </div>
           </div>
 
-          {/* RIGHT SIDE - A4 PREVIEW */}
-          <div className="estimate-preview-wrapper min-w-0 overflow-hidden rounded-2xl border border-slate-200 bg-slate-100 p-2 sm:p-5">
-            <div className="no-print mb-4 flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <h2 className="text-sm font-bold text-slate-800">
-                  Document Preview
-                </h2>
-                <p className="mt-1 text-xs text-slate-500">
-                  A4 Portrait · Live Preview · Maximum 10 Services
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={handlePrint}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#002766] hover:bg-slate-50"
-              >
-                <Printer className="h-4 w-4" />
-                Print
-              </button>
-            </div>
-
-            {/* Mobile horizontal scroll area */}
-            <div className="estimate-page">
-              <div className="estimate-paper-container">
-                <div className="estimate-paper w-full rounded-sm bg-white p-4 shadow-lg sm:p-6">
-                  {/* Document Header */}
-                  <div className="border-b-2 border-[#002766] pb-2 print-no-break">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-3">
-                          <img
-                            src="/logo-white.png"
-                            alt="Allen Car Logo"
-                            className="h-14 w-14 shrink-0 object-contain"
-                          />
-
-                          <div>
-                            <h1 className="text-3xl font-extrabold tracking-tight text-[#002766]">
-                              ALLEN CAR
-                            </h1>
-                            <p className="text-sm font-semibold tracking-widest text-slate-600">
-                              AIRCONDITIONING
-                            </p>
-                          </div>
-                        </div>
-
-                        <div className="mt-2 space-y-0.5 text-[10pt] leading-4 text-slate-700">
-                          <p>{BUSINESS_ADDRESS}</p>
-                          <p>Contact: {BUSINESS_CONTACT}</p>
-                          <p>TIN: {BUSINESS_TIN}</p>
-                        </div>
-                        <p className="mt-1 text-xs font-medium text-slate-500">
-                          Automotive Air Conditioning Services
-                        </p>
-                      </div>
-
-                      <div className="shrink-0 text-right">
-                        <h2 className="text-2xl font-extrabold tracking-wide text-slate-900">
-                          JOB ESTIMATE
-                        </h2>
-                        <p className="mt-1 text-xs font-semibold text-slate-500">
-                          DATE
-                        </p>
-                        <p className="text-sm font-semibold text-slate-800">
-                          {estimateDate}
-                        </p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Client Details */}
-                  <div className="mt-3 print-compact print-no-break">
-                    <h3 className="mb-2 border-b border-slate-200 pb-1 text-sm font-bold uppercase tracking-wider text-[#002766]">
-                      Client & Vehicle Information
-                    </h3>
-                    <div className="grid grid-cols-2 gap-x-5 gap-y-2 text-sm">
-                      <PreviewField label="Client Name" value={clientName} />
-                      <PreviewField label="Contact No." value={contactNo} />
-                      <PreviewField label="Address" value={address} />
-                      <PreviewField label="Car Model" value={carModel} />
-                      <PreviewField label="Plate Number" value={plateNo} />
-                    </div>
-                  </div>
-
-                  {/* Service Table */}
-                  <div className="mt-3 print-compact">
-                    <h3 className="mb-2 text-sm font-bold uppercase tracking-wider text-[#002766]">
-                      Service Details
-                    </h3>
-
-                    <table className="w-full table-fixed border-collapse text-[10pt]">
-                      <thead>
-                        <tr className="bg-[#002766] text-white">
-                          <th className="w-[39%] px-3 py-2 text-left font-semibold">
-                            Description
-                          </th>
-                          <th className="w-[12%] px-2 py-2 text-center font-semibold">
-                            Qty
-                          </th>
-                          <th className="w-[23%] px-3 py-2 text-right font-semibold">
-                            Unit Price
-                          </th>
-                          <th className="w-[26%] px-3 py-2 text-right font-semibold">
-                            Amount
-                          </th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {services.map((item) => (
-                          <tr
-                            key={item.id}
-                            className="border-b border-slate-200"
-                          >
-                            <td className="whitespace-normal break-words px-3 py-1.5 align-top text-[10pt] leading-4 text-slate-800">
-                              {item.description || "—"}
-                            </td>
-                            <td className="px-2 py-1.5 text-center align-top text-slate-700">
-                              {item.quantity}
-                            </td>
-                            <td className="px-3 py-1.5 text-right align-top text-slate-700">
-                              {formatCurrency(item.unitPrice)}
-                            </td>
-                            <td className="px-3 py-1.5 text-right align-top font-semibold text-slate-800">
-                              {formatCurrency(item.quantity * item.unitPrice)}
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-
-                  {/* Summary */}
-                  <div className="mt-3 flex justify-end print-compact print-no-break">
-                    <div className="w-full max-w-[260px] space-y-1.5 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-slate-600">Subtotal</span>
-                        <span className="font-semibold text-slate-800">
-                          {formatCurrency(subtotal)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between">
-                        <span className="text-slate-600">Discount</span>
-                        <span className="font-semibold text-slate-800">
-                          {formatCurrency(discount)}
-                        </span>
-                      </div>
-                      <div className="flex justify-between border-t-2 border-[#002766] pt-2">
-                        <span className="font-bold text-[#002766]">
-                          TOTAL AMOUNT
-                        </span>
-                        <span className="text-base font-extrabold text-[#002766]">
-                          {formatCurrency(total)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Notes */}
-                  <div className="mt-3 print-compact print-no-break">
-                    <h3 className="mb-1 text-sm font-bold uppercase tracking-wider text-[#002766]">
-                      Notes / Remarks
-                    </h3>
-                    <div className="min-h-[32px] whitespace-pre-wrap break-words border border-slate-200 p-2 text-[9pt] leading-4 text-slate-700">
-                      {notes || "—"}
-                    </div>
-                  </div>
-
-                  {/* Signatures */}
-                  <div className="mt-5 grid grid-cols-2 gap-10 print-compact print-no-break">
-                    <div className="text-center">
-                      <div className="mb-1 h-7 border-b border-slate-400" />
-                      <p className="text-[10pt] font-bold text-slate-800">
-                        {preparedBy || "________________________"}
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Prepared By
-                      </p>
-                    </div>
-                    <div className="text-center">
-                      <div className="mb-1 h-7 border-b border-slate-400" />
-                      <p className="text-[10pt] font-bold text-slate-800">
-                        CLIENT SIGNATURE
-                      </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
-                        Conforme / Approved By
-                      </p>
-                    </div>
-                  </div>
-
-                  {/* Terms */}
-                  <div className="mt-4 border-t border-slate-200 pt-2 print-compact print-no-break">
-                    <h3 className="mb-1 text-xs font-bold uppercase tracking-wider text-[#002766]">
-                      Terms & Conditions
-                    </h3>
-                    <ul className="list-disc space-y-0 pl-5 text-[9pt] leading-4 text-slate-600">
-                      <li>
-                        This estimate is valid for thirty (30) days from the
-                        date of issuance.
-                      </li>
-                      <li>
-                        Prices are subject to change without prior notice.
-                      </li>
-                    </ul>
-                  </div>
-
-                  {/* Footer */}
-                  <div className="mt-3 border-t border-slate-200 pt-2 text-center print-compact print-no-break">
-                    <p className="text-xs font-semibold text-[#002766]">
-                      ALLEN CAR AIRCONDITIONING
-                    </p>
-                    <p className="mt-0.5 text-[9pt] text-slate-500">
-                      Thank you for choosing our services.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+          <EstimatePreview
+            data={estimateData}
+          />
         </div>
       </section>
 
@@ -811,19 +732,6 @@ function FormField({
         {label}
       </label>
       {children}
-    </div>
-  );
-}
-
-function PreviewField({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="min-w-0">
-      <p className="mb-0.5 text-[9pt] font-semibold uppercase tracking-wide text-slate-500">
-        {label}
-      </p>
-      <p className="break-words text-[10pt] font-semibold leading-4 text-slate-800">
-        {value || "—"}
-      </p>
     </div>
   );
 }

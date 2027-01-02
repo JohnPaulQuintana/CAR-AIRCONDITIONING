@@ -2,6 +2,8 @@ import { Link, useRouterState } from "@tanstack/react-router";
 import {
   Calculator,
   ClipboardList,
+  Download,
+  FileText,
   LayoutDashboard,
   LogOut,
   // Menu,
@@ -10,7 +12,10 @@ import {
   X,
 } from "lucide-react";
 import { logout } from "../../api/endpoints/logout.api";
-import { clearAuthSession } from "../../features/auth/auth.storage";
+import {
+  clearAuthSession,
+  getAuthSession,
+} from "../../features/auth/auth.storage";
 
 type SidebarProps = {
   open: boolean;
@@ -24,6 +29,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
 
   const isDashboard = pathname === "/dashboard";
   const isVehicles = pathname.startsWith("/vehicles");
+  const isAdmin = getAuthSession()?.role.slug.toLowerCase() === "admin";
 
   const handleLogout = async () => {
     try {
@@ -134,6 +140,20 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               Job Estimate
             </Link>
 
+            {/* Estimate Records */}
+            <Link
+              to="/vehicles/estimates"
+              onClick={onClose}
+              className={`mt-1 flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+                pathname === "/vehicles/estimates"
+                  ? "bg-slate-100 text-[#002766]"
+                  : "text-slate-600 hover:bg-slate-50 hover:text-[#002766]"
+              }`}
+            >
+              <FileText className="h-5 w-5" />
+              Estimate Records
+            </Link>
+
             {/* Records */}
             <Link
               to="/vehicles/records"
@@ -162,6 +182,26 @@ export function Sidebar({ open, onClose }: SidebarProps) {
               Add Vehicle
             </Link>
           </div>
+
+          {isAdmin && (
+            <div className="mt-7">
+              <p className="px-4 pb-2 text-xs font-semibold uppercase tracking-wider text-slate-400">
+                Reports
+              </p>
+              <Link
+                to="/reports/backup"
+                onClick={onClose}
+                className={`flex items-center gap-3 rounded-xl px-4 py-3 text-sm font-medium transition ${
+                  pathname === "/reports/backup"
+                    ? "bg-slate-100 text-[#002766]"
+                    : "text-slate-600 hover:bg-slate-50 hover:text-[#002766]"
+                }`}
+              >
+                <Download className="h-5 w-5" />
+                Download Backup
+              </Link>
+            </div>
+          )}
         </nav>
 
         {/* Logout */}
